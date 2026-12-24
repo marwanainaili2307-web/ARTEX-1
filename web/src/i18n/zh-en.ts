@@ -229,4 +229,10 @@ export const ZH_EN: Record<string, string> = {
   "已关闭任务并发限制": "Task concurrency limit disabled",
   "国际/外网评估": "External assessment",
   "【上传文件（绝对路径）】": "[Uploaded files (absolute paths)]",
+  // ── tasks empty states i18n ──
+  "暂无任务，点击右上角「新建任务」开始。": "No tasks yet — click \"New task\" in the top right to start.",
+  "没有匹配的任务。": "No matching tasks.",
+  "批量操作": "Bulk actions",
+  "已选": "Selected",
+  "排序": "Sort",
 };
