@@ -38,6 +38,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const translateTitle = useCallback(() => {
+    if (langRef.current !== "en") return;
+    const title = translateText(document.title);
+    if (title !== document.title) document.title = title;
+  }, []);
+
   useEffect(() => {
     const l = readStored();
     setLangState(l);
@@ -47,18 +53,28 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   // Re-translate anything React renders later.
   useEffect(() => {
     if (lang !== "en") return;
+    translateTitle();
     let scheduled = false;
     const obs = new MutationObserver(() => {
       if (scheduled) return;
       scheduled = true;
       window.requestAnimationFrame(() => {
         scheduled = false;
-        if (langRef.current === "en") translateTree(document.body);
+        if (langRef.current === "en") {
+          translateTree(document.body);
+          translateTitle();
+        }
       });
     });
     obs.observe(document.body, { childList: true, subtree: true, characterData: true });
-    return () => obs.disconnect();
-  }, [lang]);
+    // next/navigation swaps the document title on route change without touching body
+    obs.observe(document.head, { childList: true, subtree: true, characterData: true });
+    const t = window.setTimeout(translateTitle, 50);
+    return () => {
+      obs.disconnect();
+      window.clearTimeout(t);
+    };
+  }, [lang, translateTitle]);
 
   const setLang = useCallback(
     (l: Lang) => {
