@@ -70,21 +70,29 @@ if [ "${ARTEX_KEEP_TOOLCHAIN:-0}" != 1 ]; then
 fi
 
 # ── 2) PostgreSQL with the shims ───────────────────────────────────────────
-command -v initdb >/dev/null 2>&1 && command -v pg_ctl >/dev/null 2>&1 || die "postgresql server binaries not found (apt install postgresql)"
+# Debian keeps server binaries in /usr/lib/postgresql/<ver>/bin (not on PATH, and
+# `su` resets PATH anyway), while Alpine puts them in /usr/bin.  Resolve both.
+PGBIN=""
+for d in /usr/lib/postgresql/*/bin /usr/local/pgsql/bin /usr/bin; do
+  if [ -x "$d/initdb" ] && [ -x "$d/pg_ctl" ]; then PGBIN="$d"; break; fi
+done
+[ -n "$PGBIN" ] || die "postgresql server binaries (initdb/pg_ctl) not found - run: apt install postgresql"
+export PATH="$PGBIN:$PATH"
+ok "postgres binaries: $PGBIN"
 PGDATA="$ROOT/pgdata"
 if [ ! -d "$PGDATA/base" ]; then
   say "initdb"
   mkdir -p "$PGDATA"; chown postgres:postgres "$PGDATA" "$ROOT"; chmod 700 "$PGDATA"
-  su -s /bin/sh postgres -c "LD_PRELOAD=$PRELOAD initdb -D '$PGDATA' -U '$DB_USER' --auth=trust -E UTF8 --locale=C" >/dev/null
+  su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=$PRELOAD initdb -D '$PGDATA' -U '$DB_USER' --auth=trust -E UTF8 --locale=C" >/dev/null
   ok "initdb done"
 fi
-if ! su -s /bin/sh postgres -c "LD_PRELOAD=$PRELOAD pg_ctl -D '$PGDATA' status" >/dev/null 2>&1; then
+if ! su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=$PRELOAD pg_ctl -D '$PGDATA' status" >/dev/null 2>&1; then
   say "starting postgres on 127.0.0.1:$PGPORT"
-  su -s /bin/sh postgres -c "LD_PRELOAD=$PRELOAD pg_ctl -D '$PGDATA' -l '$ROOT/pg.log' -w -t 20 -o '-p $PGPORT -k /tmp -h 127.0.0.1' start" >/dev/null
+  su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=$PRELOAD pg_ctl -D '$PGDATA' -l '$ROOT/pg.log' -w -t 20 -o '-p $PGPORT -k /tmp -h 127.0.0.1' start" >/dev/null
   ok "postgres up"
 fi
-su -s /bin/sh postgres -c "psql -h 127.0.0.1 -p $PGPORT -U '$DB_USER' -d postgres -tAc \"SELECT 1 FROM pg_database WHERE datname='$DB_NAME'\"" 2>/dev/null | grep -q 1 || \
-  su -s /bin/sh postgres -c "LD_PRELOAD=$PRELOAD psql -h 127.0.0.1 -p $PGPORT -U '$DB_USER' -d postgres -c \"CREATE DATABASE $DB_NAME OWNER $DB_USER\"" >/dev/null
+su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH psql -h 127.0.0.1 -p $PGPORT -U '$DB_USER' -d postgres -tAc \"SELECT 1 FROM pg_database WHERE datname='$DB_NAME'\"" 2>/dev/null | grep -q 1 || \
+  su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=$PRELOAD psql -h 127.0.0.1 -p $PGPORT -U '$DB_USER' -d postgres -c \"CREATE DATABASE $DB_NAME OWNER $DB_USER\"" >/dev/null
 ok "database $DB_NAME ready"
 
 # ── 3) ARTEX release ───────────────────────────────────────────────────────
