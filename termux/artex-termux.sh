@@ -141,11 +141,11 @@ cat > "$BIN/run-artex.sh" <<EOF
 # ARTEX under PRoot shims. Usage: ./run-artex.sh [extra artex flags]
 export LD_PRELOAD="$PRELOAD"
 PGDATA="$ROOT/pgdata"; PGPORT="$PGPORT"; PRELOAD="$PRELOAD"
-if ! su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=\$PRELOAD psql -h 127.0.0.1 -p \$PGPORT -tAc 'SELECT 1'" >/dev/null 2>&1; then
+if ! su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=\$PRELOAD psql -h 127.0.0.1 -p \$PGPORT -U $DB_USER -tAc 'SELECT 1'" >/dev/null 2>&1; then
   [ -f "\$PGDATA/postmaster.pid" ] && rm -f "\$PGDATA/postmaster.pid"
   rm -f "/tmp/.s.PGSQL.\$PGPORT" "/tmp/.s.PGSQL.\$PGPORT.lock" 2>/dev/null || true
   su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=\$PRELOAD pg_ctl -D \$PGDATA -l $ROOT/pg.log -w -t 20 -o '-p \$PGPORT -k /tmp -h 127.0.0.1' start" >/dev/null 2>&1 || true
-  su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=\$PRELOAD psql -h 127.0.0.1 -p \$PGPORT -tAc 'SELECT 1'" >/dev/null 2>&1 || \
+  su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=\$PRELOAD psql -h 127.0.0.1 -p \$PGPORT -U $DB_USER -tAc 'SELECT 1'" >/dev/null 2>&1 || \
     { tail -8 "$ROOT/pg.log"; echo "postgres failed to start" >&2; exit 1; }
 fi
 if [ "\$#" -eq 0 ]; then
