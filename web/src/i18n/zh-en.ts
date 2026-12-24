@@ -26,7 +26,7 @@ export const ZH_EN: Record<string, string> = {
   "删除全部": "Delete all", "清空全部": "Clear all", "+ 新增": "+ Add", "- 删除": "- Remove",
 
   // ── state / status ───────────────────────────────────────────────────
-  "已关闭": "Disabled", "已开启": "Enabled", "已保存": "Saved", "已应用": "Applied",
+  "已关闭": "Disabled", "已开启": "Enabled",
   "已确认": "Confirmed", "已修复": "Fixed", "已安装": "Installed", "已启用": "Enabled",
   "已停用": "Disabled", "已过期": "Expired", "已连接": "Connected", "未连接": "Disconnected",
   "已配置": "Configured", "未配置": "Not configured", "运行中": "Running", "等待中": "Pending",
@@ -105,7 +105,7 @@ export const ZH_EN: Record<string, string> = {
   "LLM Token 用量": "LLM token usage", "默认模型": "Default model", "主模型": "Primary model",
   "快速模型": "Fast model", "推理模型": "Reasoning model", "视觉模型": "Vision model",
   "选择模型": "Select model", "未找到模型": "No models found", "刷新模型列表": "Refresh model list",
-  "启用模型": "Enable model", "上下文": "Context", "用户": "User", "重启": "Restart",
+  "启用模型": "Enable model", "用户": "User", "重启": "Restart",
   "重置设置": "Reset settings", "导入配置": "Import config", "导出配置": "Export config",
   "已应用更改": "Changes applied", "重启后生效": "Takes effect after restart",
   "程序": "Program", "更新": "Update", "检查更新": "Check for updates", "立即更新": "Update now",
