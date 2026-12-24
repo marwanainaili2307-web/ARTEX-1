@@ -58,6 +58,17 @@ fi
 PRELOAD="$ROOT/libandroid-shmem.so:$ROOT/libmxsem.so"
 ok "shims: $PRELOAD"
 
+# free space: apt lists + downloaded .debs are the biggest one-off cost
+apt-get clean >/dev/null 2>&1 || true
+rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb 2>/dev/null || true
+
+# gcc/libc6-dev are only needed to build the shims — drop them unless ARTEX_KEEP_TOOLCHAIN=1
+if [ "${ARTEX_KEEP_TOOLCHAIN:-0}" != 1 ]; then
+  apt-get purge -y -qq gcc libc6-dev >/dev/null 2>&1 || true
+  apt-get autoremove -y -qq >/dev/null 2>&1 || true
+  ok "freed toolchain + apt caches"
+fi
+
 # ── 2) PostgreSQL with the shims ───────────────────────────────────────────
 command -v initdb >/dev/null 2>&1 && command -v pg_ctl >/dev/null 2>&1 || die "postgresql server binaries not found (apt install postgresql)"
 PGDATA="$ROOT/pgdata"
@@ -84,6 +95,7 @@ if [ ! -x "$ROOT/artex-$VERSION-linux-arm64/artex" ]; then
   curl -fsSL -o "$ROOT/SHA256SUMS" "https://github.com/$REPO/releases/download/v$VERSION/SHA256SUMS"
   ( cd "$ROOT" && grep "artex-$VERSION-linux-arm64.zip" SHA256SUMS | sha256sum -c - ) || die "sha256 mismatch"
   unzip -q -o "$ZIP" -d "$ROOT"
+  rm -f "$ZIP" "$ROOT/SHA256SUMS"
   ok "unpacked"
 fi
 BIN="$ROOT/artex-$VERSION-linux-arm64"
