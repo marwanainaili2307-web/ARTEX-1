@@ -120,4 +120,12 @@ export const ZH_EN: Record<string, string> = {
   "使用须知": "Usage notice", "免责声明": "Disclaimer", "开源协议": "Open-source license",
   "许可协议": "License", "致谢": "Credits", "联系": "Contact", "反馈": "Feedback",
   "仅供授权测试使用": "For authorized testing only",
+
+  // ── document title / meta ────────────────────────────────────────────
+  "ARTEX — 自主渗透测试控制台": "ARTEX — Autonomous Penetration Testing Console",
+  "LLM 驱动的自主渗透测试系统控制台": "LLM-driven autonomous penetration testing console",
+  "语言": "Language", "主题": "Theme", "布局": "Layout", "字体": "Font",
+  "浅色": "Light", "深色": "Dark", "跟随系统": "System",
+  "页面布局": "Page Layout", "侧边栏": "Sidebar", "内容布局": "Content layout",
+  "主题预设": "Theme preset", "导航栏样式": "Navbar style", "侧边栏变体": "Sidebar variant",
 };

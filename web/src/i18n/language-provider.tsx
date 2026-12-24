@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { translateTree, type Lang } from "./translator";
+import { translateText, translateTree, type Lang } from "./translator";
 
 const STORAGE_KEY = "artex_lang";
 
@@ -15,22 +15,27 @@ export function useLanguage(): Ctx {
 }
 
 function readStored(): Lang {
-  if (typeof window === "undefined") return "zh";
+  // Default to English for new visitors; an explicit "zh" choice is remembered.
+  if (typeof window === "undefined") return "en";
   try {
-    return window.localStorage.getItem(STORAGE_KEY) === "en" ? "en" : "zh";
+    return window.localStorage.getItem(STORAGE_KEY) === "zh" ? "zh" : "en";
   } catch {
-    return "zh";
+    return "en";
   }
 }
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("zh");
-  const langRef = useRef<Lang>("zh");
+  const [lang, setLangState] = useState<Lang>("en");
+  const langRef = useRef<Lang>("en");
 
   const apply = useCallback((l: Lang) => {
     langRef.current = l;
     document.documentElement.setAttribute("lang", l === "en" ? "en" : "zh-CN");
-    if (l === "en") translateTree(document.body);
+    if (l === "en") {
+      translateTree(document.body);
+      const title = translateText(document.title);
+      if (title !== document.title) document.title = title;
+    }
   }, []);
 
   useEffect(() => {
@@ -63,10 +68,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       } catch {
         /* ignore */
       }
+      const wasEn = langRef.current === "en";
       apply(l);
       // Switching back to zh: React will not re-render already-translated text
       // nodes, so a reload is the only lossless way back.
-      if (l === "zh" && document.documentElement.getAttribute("lang") === "en") {
+      if (l === "zh" && wasEn) {
         window.setTimeout(() => window.location.reload(), 0);
       }
     },
