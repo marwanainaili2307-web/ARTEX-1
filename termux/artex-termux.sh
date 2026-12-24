@@ -18,7 +18,8 @@ say(){ printf '\033[36m[*]\033[0m %s\n' "$*"; }
 ok(){ printf '\033[32m[+]\033[0m %s\n' "$*"; }
 die(){ printf '\033[31m[x]\033[0m %s\n' "$*" >&2; exit 1; }
 
-if [ -n "${TERMUX_VERSION:-}" ] && [ "${ARTEX_INSIDE:-}" != 1 ]; then
+# Detect the Termux (non-proot) side without relying on TERMUX_VERSION:
+if [ "${ARTEX_INSIDE:-}" != 1 ] && { [ -n "${TERMUX_VERSION:-}" ] || [ -d /data/data/com.termux ] || { [ -n "${PREFIX:-}" ] && [ "${PREFIX#/data/data/com.termux}" != "$PREFIX" ]; }; }; then
   command -v proot-distro >/dev/null 2>&1 || { say "installing proot-distro"; pkg install -y proot-distro; }
   proot-distro install "$DISTRO" >/dev/null 2>&1 || proot-distro login "$DISTRO" -- true >/dev/null 2>&1 || true
   # copy the script into the distro and run it there
