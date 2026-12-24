@@ -32,6 +32,8 @@ const RULES: Array<[RegExp, string]> = [
   [/^耗时\s*([\d.]+)\s*s$/, "took $1s"],
   [/^共\s*(\d+)\s*个$/, "$1 items"],
   [/^版本\s*·\s*(.+)$/, "Version · $1"],
+  [/^版本\s*·\s*$/, "Version · "],
+  [/^版本$/, "Version"],
 ];
 
 function lookup(text: string): string | null {
