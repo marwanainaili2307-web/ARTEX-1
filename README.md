@@ -15,7 +15,7 @@ AI 自主渗透测试系统（Go 后端 + Next.js 前端）
 
 **ARTEX** is an LLM multi-agent autonomous penetration testing platform: a single Go backend with an embedded Next.js UI, backed by PostgreSQL. Agents decompose goals on their own, execute real tools, and accumulate discovered assets and vulnerabilities into a graph as they go.
 
-> **Provenance.** The original upstream repository (`Autumn-27/ARTEX`) was deleted in October 2026 and its Docker image (`autumn27/artex`) was pulled. This repository is a faithful mirror of **v0.3.15** (the last open-source release, 2026-10-07) with the original commit history preserved, plus this English section. The application UI and the agents' internal prompts remain in Chinese — the reasoning prompts were never translated upstream (see the note on model choice below).
+> **Provenance.** The original upstream repository (`Autumn-27/ARTEX`) was deleted in October 2026 and its Docker image (`autumn27/artex`) was pulled. This repository is a fork of the community backup mirror `Hinln/ARTEX`, which preserves **v0.3.15** (the last open-source release, 2026-10-07) and its original commit history; on top of that, this fork adds this English section and repoints the update channel, container image and CI to its own release pipeline. Original upstream commit history is inherited from `Hinln/ARTEX` and cannot be independently re-verified against the deleted upstream. The application UI and the agents' internal prompts remain in Chinese — the reasoning prompts were never translated upstream (see the note on model choice below).
 
 ### Capabilities
 
@@ -127,8 +127,8 @@ This repository is licensed **AGPL-3.0**: derived works must stay open source, a
 ### 方式一：一键安装脚本（推荐）
 
 ```bash
-git clone https://github.com/Hinln/ARTEX.git
-cd ARTEX
+git clone https://github.com/marwanainaili2307-web/ARTEX-1.git
+cd ARTEX-1
 ./install.sh
 ```
 
@@ -142,10 +142,10 @@ cd ARTEX
 ### 方式二：Docker Compose（手动）
 
 ```bash
-git clone https://github.com/Hinln/ARTEX.git
-cd ARTEX
+git clone https://github.com/marwanainaili2307-web/ARTEX-1.git
+cd ARTEX-1
 cp .env.example .env          # 填 POSTGRES_PASSWORD、可选 ANTHROPIC_API_KEY
-docker compose up -d          # 拉取 autumn27/artex 镜像 + postgres
+docker compose up -d          # 拉取 ghcr.io/marwanainaili2307-web/artex 镜像 + postgres
 # → http://localhost:8787
 ```
 
@@ -158,7 +158,7 @@ docker compose up -d          # 拉取 autumn27/artex 镜像 + postgres
 
 ### 方式三：下载预编译二进制（Releases）
 
-到 [Releases](https://github.com/Hinln/ARTEX/releases) 下载对应平台的 zip，解压后得到 `artex` + `start.sh`（Windows 为 `start.bat`）+ `skills/` + `config.example.json`：
+到 [Releases](https://github.com/marwanainaili2307-web/ARTEX-1/releases) 下载对应平台的 zip，解压后得到 `artex` + `start.sh`（Windows 为 `start.bat`）+ `skills/` + `config.example.json`：
 
 ```bash
 cp config.example.json config.json   # 填好 database 连接
@@ -202,11 +202,11 @@ ARTEX_TARGETS=linux/amd64,windows/amd64 ./build.sh --release
 
 > 升级只换程序、不动数据：Postgres 数据卷 `pgdata`、`./data`（jwt.key / SQLite 等）、`./skills` 都会保留。**数据库迁移无需手动执行**——`artex` 每次启动会幂等重跑 `schema.sql`（含 `ADD COLUMN` / `CREATE INDEX IF NOT EXISTS`），即“重启即迁移”。升级前仍建议先备份 `./data` 与数据库。
 
-### 本仓库的私有 Release 更新源
+### 本仓库的 Release 更新源
 
-页面一键更新固定从 [Hinln/ARTEX Releases](https://github.com/Hinln/ARTEX/releases) 检查和下载版本。克隆或通过 Git 更新源码也使用 `Hinln/ARTEX`；原项目的 Go module 路径保持不变。
+页面一键更新固定从 [marwanainaili2307-web/ARTEX-1 Releases](https://github.com/marwanainaili2307-web/ARTEX-1/releases) 检查和下载版本。克隆或通过 Git 更新源码也使用 `marwanainaili2307-web/ARTEX-1`；原项目的 Go module 路径保持不变。
 
-这是私有仓库。请为运行 ARTEX 的后端进程设置 `ARTEX_UPDATE_GITHUB_TOKEN`，令牌只需本仓库的 **Contents: read** 权限。令牌由后端用于查询 Release 和下载附件，不发送给浏览器，也不要提交到 Git。
+本仓库是公开仓库，公开 Release 无需令牌即可查询与下载。若你将其设为私有或遇到匿名限流，请为运行 ARTEX 的后端进程设置 `ARTEX_UPDATE_GITHUB_TOKEN`，令牌只需本仓库的 **Contents: read** 权限。令牌由后端用于查询 Release 和下载附件，不发送给浏览器，也不要提交到 Git。
 
 ```bash
 # 先在当前 shell 或服务环境中安全设置 ARTEX_UPDATE_GITHUB_TOKEN
@@ -233,7 +233,7 @@ ARTEX_TARGETS=linux/amd64,windows/amd64 ./build.sh --release
 ### 方式二：一键更新脚本
 
 ```bash
-cd ARTEX
+cd ARTEX-1
 ./update.sh
 ```
 
@@ -245,7 +245,7 @@ cd ARTEX
 ### 方式三：Docker Compose（手动）
 
 ```bash
-cd ARTEX
+cd ARTEX-1
 git pull                       # 更新 compose / 脚本（可选）
 # 指定版本：在 .env 设 ARTEX_TAG=v0.2.0；不设则用 latest
 docker compose pull artex
@@ -255,7 +255,7 @@ docker image prune -f          # 清理旧镜像（可选）
 
 ### 方式四：预编译二进制（Releases）
 
-到 [Releases](https://github.com/Hinln/ARTEX/releases) 下载新版本 zip，停掉旧进程后覆盖 `artex` 与 `skills/`（保留你的 `config.json` 与 `data/`），重启即可：
+到 [Releases](https://github.com/marwanainaili2307-web/ARTEX-1/releases) 下载新版本 zip，停掉旧进程后覆盖 `artex` 与 `skills/`（保留你的 `config.json` 与 `data/`），重启即可：
 
 ```bash
 cp -r <解压目录>/skills ./ && cp <解压目录>/artex ./
