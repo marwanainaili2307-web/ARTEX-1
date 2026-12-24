@@ -92,8 +92,15 @@ fi
 pg_ready(){ su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=$PRELOAD psql -h 127.0.0.1 -p $PGPORT -U '$DB_USER' -d postgres -tAc 'SELECT 1'" 2>/dev/null | grep -q 1; }
 if ! pg_ready; then
   say "starting postgres on 127.0.0.1:$PGPORT"
-  su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=$PRELOAD pg_ctl -D '$PGDATA' -l '$ROOT/pg.log' -w -t 20 -o '-p $PGPORT -k /tmp -h 127.0.0.1' start" >/dev/null
-  pg_ready || { tail -5 "$ROOT/pg.log" 2>/dev/null; die "postgres did not come up - see $ROOT/pg.log"; }
+  # proot logins are fresh process namespaces: a postmaster.pid left over from a
+  # previous session may point at an unrelated PID.  TCP probe failed -> it is stale.
+  if [ -f "$PGDATA/postmaster.pid" ]; then
+    say "removing stale postmaster.pid (no server answering)"
+    rm -f "$PGDATA/postmaster.pid"
+  fi
+  rm -f "/tmp/.s.PGSQL.$PGPORT" "/tmp/.s.PGSQL.$PGPORT.lock" 2>/dev/null || true
+  su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=$PRELOAD pg_ctl -D '$PGDATA' -l '$ROOT/pg.log' -w -t 20 -o '-p $PGPORT -k /tmp -h 127.0.0.1' start" >/dev/null || true
+  pg_ready || { tail -8 "$ROOT/pg.log" 2>/dev/null; die "postgres did not come up - see $ROOT/pg.log"; }
   ok "postgres up"
 fi
 su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=$PRELOAD psql -h 127.0.0.1 -p $PGPORT -U '$DB_USER' -d postgres -tAc \"SELECT 1 FROM pg_database WHERE datname='$DB_NAME'\"" 2>/dev/null | grep -q 1 || \
@@ -135,8 +142,11 @@ cat > "$BIN/run-artex.sh" <<EOF
 export LD_PRELOAD="$PRELOAD"
 PGDATA="$ROOT/pgdata"; PGPORT="$PGPORT"; PRELOAD="$PRELOAD"
 if ! su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=\$PRELOAD psql -h 127.0.0.1 -p \$PGPORT -tAc 'SELECT 1'" >/dev/null 2>&1; then
-  su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=\$PRELOAD pg_ctl -D \$PGDATA -l $ROOT/pg.log -w -t 20 -o '-p \$PGPORT -k /tmp -h 127.0.0.1' start" >/dev/null 2>&1 || \
-    { tail -5 "$ROOT/pg.log"; echo "postgres failed to start" >&2; exit 1; }
+  [ -f "\$PGDATA/postmaster.pid" ] && rm -f "\$PGDATA/postmaster.pid"
+  rm -f "/tmp/.s.PGSQL.\$PGPORT" "/tmp/.s.PGSQL.\$PGPORT.lock" 2>/dev/null || true
+  su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=\$PRELOAD pg_ctl -D \$PGDATA -l $ROOT/pg.log -w -t 20 -o '-p \$PGPORT -k /tmp -h 127.0.0.1' start" >/dev/null 2>&1 || true
+  su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=\$PRELOAD psql -h 127.0.0.1 -p \$PGPORT -tAc 'SELECT 1'" >/dev/null 2>&1 || \
+    { tail -8 "$ROOT/pg.log"; echo "postgres failed to start" >&2; exit 1; }
 fi
 if [ "\$#" -eq 0 ]; then
   exec "$BIN/artex" -addr 127.0.0.1:$API_PORT -proxy 127.0.0.1:$((API_PORT + 1))
