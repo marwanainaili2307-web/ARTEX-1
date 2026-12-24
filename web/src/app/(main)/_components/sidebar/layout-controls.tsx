@@ -21,6 +21,7 @@ import { persistPreference } from "@/lib/preferences/preferences-storage";
 import { THEME_PRESET_OPTIONS, type ThemeMode, type ThemePreset } from "@/lib/preferences/theme";
 import { applyThemePreset } from "@/lib/preferences/theme-utils";
 import { usePreferencesStore } from "@/stores/preferences/preferences-provider";
+import { useLanguage } from "@/i18n/language-provider";
 
 export function LayoutControls() {
   const themeMode = usePreferencesStore((s) => s.themeMode);
@@ -38,6 +39,7 @@ export function LayoutControls() {
   const setSidebarCollapsible = usePreferencesStore((s) => s.setSidebarCollapsible);
   const font = usePreferencesStore((s) => s.font);
   const setFont = usePreferencesStore((s) => s.setFont);
+  const { lang, setLang } = useLanguage();
 
   const onThemePresetChange = (preset: ThemePreset) => {
     applyThemePreset(preset);
@@ -151,6 +153,25 @@ export function LayoutControls() {
                   </SelectGroup>
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="space-y-1">
+              <Label className="font-medium text-xs">Language</Label>
+              <ToggleGroup
+                size="sm"
+                spacing={0}
+                variant="outline"
+                type="single"
+                value={lang}
+                onValueChange={(v) => v && setLang(v as "zh" | "en")}
+              >
+                <ToggleGroupItem value="zh" aria-label="Chinese">
+                  中文
+                </ToggleGroupItem>
+                <ToggleGroupItem value="en" aria-label="English">
+                  English
+                </ToggleGroupItem>
+              </ToggleGroup>
             </div>
 
             <div className="space-y-1">

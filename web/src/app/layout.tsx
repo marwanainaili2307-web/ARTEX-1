@@ -38,6 +38,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       </head>
       <body className={`${fontVars} min-h-screen antialiased`}>
         <TooltipProvider>
+          <LanguageProvider>
           <PreferencesStoreProvider
             themeMode={theme_mode}
             themePreset={theme_preset}
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             {children}
             <Toaster />
           </PreferencesStoreProvider>
+          </LanguageProvider>
         </TooltipProvider>
       </body>
     </html>
