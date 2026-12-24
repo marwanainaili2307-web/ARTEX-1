@@ -83,15 +83,20 @@ PGDATA="$ROOT/pgdata"
 if [ ! -d "$PGDATA/base" ]; then
   say "initdb"
   mkdir -p "$PGDATA"; chown postgres:postgres "$PGDATA" "$ROOT"; chmod 700 "$PGDATA"
+  touch "$ROOT/pg.log"; chown postgres:postgres "$ROOT/pg.log"
   su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=$PRELOAD initdb -D '$PGDATA' -U '$DB_USER' --auth=trust -E UTF8 --locale=C" >/dev/null
   ok "initdb done"
 fi
-if ! su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=$PRELOAD pg_ctl -D '$PGDATA' status" >/dev/null 2>&1; then
+# readiness probe: a TCP connect. `pg_ctl status` cannot be trusted under proot
+# because each login is a fresh process tree (no shared pid namespace view).
+pg_ready(){ su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=$PRELOAD psql -h 127.0.0.1 -p $PGPORT -U '$DB_USER' -d postgres -tAc 'SELECT 1'" 2>/dev/null | grep -q 1; }
+if ! pg_ready; then
   say "starting postgres on 127.0.0.1:$PGPORT"
   su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=$PRELOAD pg_ctl -D '$PGDATA' -l '$ROOT/pg.log' -w -t 20 -o '-p $PGPORT -k /tmp -h 127.0.0.1' start" >/dev/null
+  pg_ready || { tail -5 "$ROOT/pg.log" 2>/dev/null; die "postgres did not come up - see $ROOT/pg.log"; }
   ok "postgres up"
 fi
-su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH psql -h 127.0.0.1 -p $PGPORT -U '$DB_USER' -d postgres -tAc \"SELECT 1 FROM pg_database WHERE datname='$DB_NAME'\"" 2>/dev/null | grep -q 1 || \
+su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=$PRELOAD psql -h 127.0.0.1 -p $PGPORT -U '$DB_USER' -d postgres -tAc \"SELECT 1 FROM pg_database WHERE datname='$DB_NAME'\"" 2>/dev/null | grep -q 1 || \
   su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=$PRELOAD psql -h 127.0.0.1 -p $PGPORT -U '$DB_USER' -d postgres -c \"CREATE DATABASE $DB_NAME OWNER $DB_USER\"" >/dev/null
 ok "database $DB_NAME ready"
 
@@ -128,6 +133,11 @@ cat > "$BIN/run-artex.sh" <<EOF
 #!/bin/sh
 # ARTEX under PRoot shims. Usage: ./run-artex.sh [extra artex flags]
 export LD_PRELOAD="$PRELOAD"
+PGDATA="$ROOT/pgdata"; PGPORT="$PGPORT"; PRELOAD="$PRELOAD"
+if ! su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=\$PRELOAD psql -h 127.0.0.1 -p \$PGPORT -tAc 'SELECT 1'" >/dev/null 2>&1; then
+  su -s /bin/sh postgres -c "PATH=$PGBIN:\$PATH LD_PRELOAD=\$PRELOAD pg_ctl -D \$PGDATA -l $ROOT/pg.log -w -t 20 -o '-p \$PGPORT -k /tmp -h 127.0.0.1' start" >/dev/null 2>&1 || \
+    { tail -5 "$ROOT/pg.log"; echo "postgres failed to start" >&2; exit 1; }
+fi
 if [ "\$#" -eq 0 ]; then
   exec "$BIN/artex" -addr 127.0.0.1:$API_PORT -proxy 127.0.0.1:$((API_PORT + 1))
 fi
