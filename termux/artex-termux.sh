@@ -49,7 +49,7 @@ if [ ! -f "$ROOT/libandroid-shmem.so" ] || [ ! -f "$ROOT/libmxsem.so" ]; then
     say "fetching shim sources from repo termux/"
     SHIM_TMP="$ROOT/.shimsrc"; rm -rf "$SHIM_TMP"; mkdir -p "$SHIM_TMP"
     for f in shmem_proot.c sem_proot.c shm_clean.h build-shims.sh; do
-      curl -fsSL -o "$SHIM_TMP/$f" "https://raw.githubusercontent.com/$REPO/main/termux/$f" || die "fetch $f failed"
+      curl -fsSL -o "$SHIM_TMP/$f" "https://raw.githubusercontent.com/$REPO/${ARTEX_BRANCH:-termux-installer}/termux/$f" || die "fetch $f failed"
     done
     sh "$SHIM_TMP/build-shims.sh" "$ROOT"
     rm -rf "$SHIM_TMP"
